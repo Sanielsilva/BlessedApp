@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Blessed Clouting | Admin Stay</title>
+    <style>
+        :root { 
+            --p: #000000; 
+            --d: #D4AF37; 
+            --d-gradient: linear-gradient(135deg, #D4AF37 0%, #F9E498 50%, #D4AF37 100%);
+            --w: #ffffff; 
+            --bg: #050505; 
+            --card-bg: #111111;
+        }
+
+        * { 
+            box-sizing: border-box; 
+            margin: 0; padding: 0; 
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+        
+        body { 
+            background: var(--bg); 
+            color: var(--w); 
+            min-height: 100vh;
+            overflow-x: hidden;
+            text-rendering: optimizeLegibility;
+        }
+
+        header { 
+            background: rgba(0, 0, 0, 0.95); 
+            backdrop-filter: blur(10px);
+            padding: 15px 5%; 
+            display: flex; justify-content: space-between; align-items: center;
+            position: sticky; top: 0; z-index: 100;
+            border-bottom: 1px solid rgba(212, 175, 55, 0.2);
+        }
+
+        .logo { font-weight: 800; letter-spacing: 4px; font-size: 1.2rem; background: var(--d-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        .vitrine { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); 
+            gap: 15px; padding: 20px 5%; 
+            max-width: 1400px; margin: 0 auto;
+        }
+
+        .card { 
+            background: var(--card-bg); border-radius: 12px; overflow: hidden; 
+            border: 1px solid rgba(255,255,255,0.05);
+            display: flex; flex-direction: column;
+            transition: transform 0.2s;
+        }
+        .card.selected { border: 2px solid #ff0000; transform: scale(0.95); }
+
+        .card img { width: 100%; height: 200px; object-fit: cover; background: #1a1a1a; display: block; }
+        
+        .info { padding: 10px; text-align: center; flex-grow: 1; }
+        .info h4 { font-size: 0.8rem; text-transform: uppercase; color: #bbb; margin-bottom: 4px; }
+        .price { color: var(--d); font-weight: 700; font-size: 1rem; }
+
+        .btn-add { 
+            background: var(--d-gradient); color: var(--p); border: none; 
+            padding: 12px; cursor: pointer; font-weight: 800; 
+            text-transform: uppercase; font-size: 0.7rem;
+        }
+
+        #modal-admin, #modal-zoom { 
+            display: none; position: fixed; inset: 0; 
+            background: rgba(0,0,0,0.9); z-index: 1000; 
+            align-items: center; justify-content: center;
+        }
+
+        .box { 
+            background: #0f0f0f; padding: 25px; border-radius: 15px; 
+            width: 90%; max-width: 380px; border: 1px solid var(--d);
+        }
+
+        input { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #222; border-radius: 8px; background: #000; color: #fff; outline: none; }
+        input:focus { border-color: var(--d); }
+        
+        #cart-sidebar { 
+            position: fixed; top: 0; right: -100%; width: 100%; max-width: 340px; 
+            height: 100%; background: #0a0a0a; z-index: 1100; 
+            transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            padding: 20px; border-left: 1px solid var(--d); overflow-y: auto;
+        }
+        #cart-sidebar.active { right: 0; }
+
+        .btn-header { background: none; border: 1px solid var(--d); color: var(--d); padding: 6px 12px; border-radius: 8px; font-weight: bold; }
+
+        #barra-exclusao {
+            display: none; position: fixed; bottom: 0; left: 0; width: 100%; 
+            background: #ff0000; color: white; padding: 18px; text-align: center;
+            z-index: 2000; font-weight: bold;
+        }
+
+        @media (max-width: 400px) {
+            .vitrine { grid-template-columns: 1fr 1fr; gap: 10px; }
+            .card img { height: 160px; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo">BLESSED</div>
+    <div>
+        <button class="btn-header" onclick="toggleCart()">🛒 <span id="cart-count">0</span></button>
+        <button class="btn-header" onclick="abrirAdmin()" style="margin-left: 5px;">ADMIN</button>
+    </div>
+</header>
+
+<div id="vitrine" class="vitrine"></div>
+
+<div id="barra-exclusao" onclick="confirmarExclusaoMassa()">
+    CONFIRMAR EXCLUSÃO (<span id="count-del">0</span>)
+</div>
+
+<div id="modal-zoom" onclick="this.style.display='none'">
+    <img id="img-zoom" style="max-width: 95%; max-height: 80vh; border-radius: 8px;">
+</div>
+
+<div id="cart-sidebar">
+    <h2 style="color: var(--d); margin-bottom: 15px;">CARRINHO</h2>
+    <div id="cart-items"></div>
+    <div style="margin-top: 20px; border-top: 1px solid #222; padding-top: 15px;">
+        <input type="text" id="cart-nome" placeholder="Seu Nome">
+        <input type="tel" id="cart-tel" placeholder="WhatsApp">
+        <p style="margin: 10px 0;">Total: <span id="cart-total" style="color: var(--d); font-weight: bold;">R$ 0.00</span></p>
+        <button onclick="finalizarCompra()" style="width: 100%; background: #25d366; color: #fff; border: none; padding: 15px; border-radius: 10px; font-weight: bold;">FINALIZAR NO WHATSAPP</button>
+        <button onclick="toggleCart()" style="width: 100%; background: transparent; color: #555; border: none; padding: 10px;">Fechar</button>
+    </div>
+</div>
+
+<div id="modal-admin">
+    <div class="box">
+        <h3 style="color: var(--d); margin-bottom: 15px;">MODO ADMIN</h3>
+        <input type="text" id="nome" placeholder="Nome do Produto">
+        <input type="number" id="preco" placeholder="Valor R$">
+        <input type="file" id="foto" accept="image/*">
+        
+        <button onclick="salvarProdutoContinuar()" style="width: 100%; background: var(--d-gradient); padding: 15px; border-radius: 10px; border: none; font-weight: 800; margin-top: 10px; color: #000;">SALVAR E CONTINUAR</button>
+        
+        <button onclick="ativarSelecaoMassa()" style="width: 100%; background: #ff0000; color: #fff; padding: 12px; border-radius: 10px; border: none; font-weight: bold; margin-top: 10px;">EXCLUIR VÁRIOS</button>
+        
+        <button onclick="fecharAdmin()" style="width: 100%; background: none; border: 1px solid #333; color: #888; margin-top: 20px; padding: 10px; border-radius: 8px; cursor: pointer;">SAIR DO ADMIN</button>
+    </div>
+</div>
+
+<script>
+    let db = JSON.parse(localStorage.getItem('blessed_stable_v1')) || [];
+    let cart = [];
+    let isSelectMode = false;
+    let selectedIndices = [];
+
+    function render() {
+        const v = document.getElementById('vitrine');
+        v.innerHTML = "";
+        db.forEach((p, i) => {
+            const div = document.createElement('div');
+            div.className = 'card' + (selectedIndices.includes(i) ? ' selected' : '');
+            div.innerHTML = `
+                <img src="${p.img}" loading="lazy" onclick="handleAction(${i})">
+                <div class="info">
+                    <h4>${p.nome}</h4>
+                    <p class="price">R$ ${parseFloat(p.preco).toFixed(2)}</p>
+                </div>
+                ${!isSelectMode ? `<button class="btn-add" onclick="addToCart(${i})">Adicionar</button>` : ''}
+            `;
+            v.appendChild(div);
+        });
+    }
+
+    function handleAction(i) {
+        if (isSelectMode) {
+            const idx = selectedIndices.indexOf(i);
+            if (idx > -1) selectedIndices.splice(idx, 1);
+            else selectedIndices.push(i);
+            document.getElementById('count-del').innerText = selectedIndices.length;
+            render();
+        } else {
+            document.getElementById('img-zoom').src = db[i].img;
+            document.getElementById('modal-zoom').style.display = 'flex';
+        }
+    }
+
+    function salvarProdutoContinuar() {
+        const n = document.getElementById('nome').value;
+        const pr = document.getElementById('preco').value;
+        const f = document.getElementById('foto').files[0];
+        if(!n || !pr || !f) return alert("Preencha todos os campos!");
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const img = new Image();
+            img.src = e.target.result;
+            img.onload = function() {
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                canvas.width = 600; canvas.height = (img.height * 600) / img.width;
+                ctx.drawImage(img, 0, 0, 600, canvas.height);
+                
+                db.push({ nome: n, preco: pr, img: canvas.toDataURL('image/jpeg', 0.7) });
+                localStorage.setItem('blessed_stable_v1', JSON.stringify(db));
+                
+                // Limpa apenas os campos para a próxima inserção
+                document.getElementById('nome').value = "";
+                document.getElementById('preco').value = "";
+                document.getElementById('foto').value = "";
+                
+                render();
+                console.log("Produto salvo. Painel mantido aberto.");
+            }
+        };
+        reader.readAsDataURL(f);
+    }
+
+    function abrirAdmin() {
+        if(prompt("Senha:") === "San1") document.getElementById('modal-admin').style.display = 'flex';
+    }
+
+    function fecharAdmin() { 
+        document.getElementById('modal-admin').style.display = 'none'; 
+        isSelectMode = false; 
+        render(); 
+    }
+
+    function ativarSelecaoMassa() {
+        isSelectMode = true;
+        selectedIndices = [];
+        document.getElementById('modal-admin').style.display = 'none';
+        document.getElementById('barra-exclusao').style.display = 'block';
+        render();
+    }
+
+    function confirmarExclusaoMassa() {
+        if (selectedIndices.length > 0 && confirm("Excluir itens selecionados?")) {
+            db = db.filter((_, index) => !selectedIndices.includes(index));
+            localStorage.setItem('blessed_stable_v1', JSON.stringify(db));
+        }
+        document.getElementById('barra-exclusao').style.display = 'none';
+        isSelectMode = false;
+        selectedIndices = [];
+        render();
+    }
+
+    function toggleCart() { document.getElementById('cart-sidebar').classList.toggle('active'); }
+
+    function addToCart(i) {
+        cart.push(db[i]);
+        updateCart();
+        if(!document.getElementById('cart-sidebar').classList.contains('active')) toggleCart();
+    }
+
+    function updateCart() {
+        document.getElementById('cart-count').innerText = cart.length;
+        const total = cart.reduce((acc, curr) => acc + parseFloat(curr.preco), 0);
+        document.getElementById('cart-total').innerText = 'R$ ' + total.toFixed(2);
+        document.getElementById('cart-items').innerHTML = cart.map((item, idx) => `
+            <div style="display:flex; justify-content:space-between; padding:8px; background:#111; margin-bottom:5px; border-radius:5px; font-size:0.8rem;">
+                <span>${item.nome}</span>
+                <button onclick="cart.splice(${idx},1);updateCart();" style="background:none; border:none; color:red;">✕</button>
+            </div>
+        `).join('');
+    }
+
+    function finalizarCompra() {
+        const nome = document.getElementById('cart-nome').value;
+        if(!nome || cart.length === 0) return alert("Adicione itens e seu nome!");
+        let msg = `*BLESSED CLOUTING*%0ACliente: ${nome}%0A%0A`;
+        cart.forEach(i => msg += `• ${i.nome} - R$ ${i.preco}%0A`);
+        window.open(`https://wa.me/558393272198?text=${encodeURIComponent(msg)}`);
+    }
+
+    window.onload = render;
+</script>
+</body>
+</html>
